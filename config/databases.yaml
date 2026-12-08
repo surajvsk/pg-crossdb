@@ -1,0 +1,27 @@
+server:
+  host: "127.0.0.1"
+  port: 55432
+  max_connections: 100
+  query_timeout: 60s
+  read_only: true
+
+databases:
+  database1:
+    driver: postgres
+    host: localhost
+    port: 5433
+    database: database1
+    username: postgres
+    password_env: CROSSDB_DB1_PASSWORD
+    schema: public
+    max_connections: 10
+
+  database2:
+    driver: postgres
+    host: localhost
+    port: 5433
+    database: database2
+    username: postgres
+    password_env: CROSSDB_DB2_PASSWORD
+    schema: public
+    max_connections: 10

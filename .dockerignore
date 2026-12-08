@@ -1,0 +1,12 @@
+.git
+.gitignore
+*.exe
+crossdb
+bin/
+dist/
+AAA.jpeg
+.env
+.env.*
+config/*.local.yaml
+*.out
+coverage.html

@@ -1,0 +1,22 @@
+# Binaries
+/crossdb
+/crossdb.exe
+/bin/
+/dist/
+
+# Test & coverage outputs
+*.test
+*.out
+coverage.html
+
+# Local secrets & overrides
+.env
+.env.*
+!.env.example
+config/*.local.yaml
+
+# IDE & OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
