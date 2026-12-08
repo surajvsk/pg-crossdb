@@ -126,23 +126,54 @@ const crossdb = new Pool({
   // password: process.env.CROSSDB_GATEWAY_PASSWORD, // if gateway auth is enabled
 });
 
-// Cross-database JOIN with parameterized filter ($1)
-const { rows } = await crossdb.query(
-  `
-  SELECT u.id, u.name, o.order_id, o.total_amount
-  FROM database1.users AS u
-  INNER JOIN database2.orders AS o ON u.id = o.user_id
-  WHERE u.status = $1
-  ORDER BY o.total_amount DESC
-  `,
-  ["active"]
-);
+// Example 1: Cross-database INNER JOIN with parameter ($1)
+async function getActiveUserOrders(status = "active") {
+  const { rows } = await crossdb.query(
+    `
+    SELECT
+      u.id,
+      u.name,
+      u.email,
+      o.order_id,
+      o.total_amount
+    FROM database1.users AS u
+    INNER JOIN database2.orders AS o
+      ON u.id = o.user_id
+    WHERE u.status = $1
+    ORDER BY o.total_amount DESC
+    `,
+    [status]
+  );
+  return rows;
+}
 
-console.log(rows);
+// Example 2: Cross-database GROUP BY Analytics
+async function getUserSpendSummary() {
+  const { rows } = await crossdb.query(`
+    SELECT
+      u.id,
+      u.name,
+      COUNT(o.order_id) AS total_orders,
+      SUM(o.total_amount) AS total_spent
+    FROM database1.users u
+    LEFT JOIN database2.orders o ON u.id = o.user_id
+    GROUP BY u.id, u.name
+    ORDER BY u.id
+  `);
+  return rows;
+}
+
+console.log(await getActiveUserOrders("active"));
+console.log(await getUserSpendSummary());
 await crossdb.end();
 ```
 
-> **Tip:** Route read-only cross-database `SELECT` / reporting / analytics queries through PG CrossDB, and keep `INSERT` / `UPDATE` / `DELETE` on each service's native PostgreSQL connection.
+A runnable sample project is available in [`examples/nodejs/`](examples/nodejs/index.js).
+
+**Tips for Node.js Developers:**
+- **Read vs. Write Split:** PG CrossDB is read-only (`SELECT`, `JOIN`, `GROUP BY`, dashboards, reporting APIs). Keep `INSERT`, `UPDATE`, and `DELETE` on each service's native PostgreSQL connection.
+- **ORMs (Prisma / Knex / Drizzle / TypeORM):** Works via raw SQL queries (`knex.raw(...)`, `prisma.$queryRaw`, etc.) since PG CrossDB speaks standard PostgreSQL Wire Protocol v3.
+- **Docker Network:** If your Node.js app also runs inside Docker Compose, use `host: "crossdb"` instead of `"127.0.0.1"`.
 
 ---
 
