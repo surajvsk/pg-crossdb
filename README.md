@@ -106,6 +106,72 @@ Output:
 
 ---
 
+## Using with Node.js
+
+PG CrossDB runs as a standalone gateway service (Docker or native binary) on port `55432`. Your Node.js app connects using the standard **`pg`** (`node-postgres`) driver — no custom SDK required.
+
+```bash
+npm install pg
+```
+
+```js
+import pg from "pg";
+const { Pool } = pg;
+
+const crossdb = new Pool({
+  host: "127.0.0.1", // use "crossdb" if your Node.js app runs in the same Docker network
+  port: 55432,
+  user: "crossdb",
+  database: "crossdb",
+  // password: process.env.CROSSDB_GATEWAY_PASSWORD, // if gateway auth is enabled
+});
+
+// Cross-database JOIN with parameterized filter ($1)
+const { rows } = await crossdb.query(
+  `
+  SELECT u.id, u.name, o.order_id, o.total_amount
+  FROM database1.users AS u
+  INNER JOIN database2.orders AS o ON u.id = o.user_id
+  WHERE u.status = $1
+  ORDER BY o.total_amount DESC
+  `,
+  ["active"]
+);
+
+console.log(rows);
+await crossdb.end();
+```
+
+> **Tip:** Route read-only cross-database `SELECT` / reporting / analytics queries through PG CrossDB, and keep `INSERT` / `UPDATE` / `DELETE` on each service's native PostgreSQL connection.
+
+---
+
+## Using with pgAdmin
+
+1. Open **pgAdmin 4**.
+2. Right-click **Servers** → **Register** → **Server...**
+3. **General tab:**
+   - **Name:** `PG CrossDB`
+4. **Connection tab:**
+   - **Host name/address:** `localhost`
+   - **Port:** `55432`
+   - **Maintenance database:** `crossdb`
+   - **Username:** `crossdb`
+   - **Password:** *(leave empty in default dev mode, or enter `CROSSDB_GATEWAY_PASSWORD` if configured)*
+5. Click **Save**, then open **Tools → Query Tool** and run:
+   ```sql
+   SHOW DATABASES;
+
+   SELECT u.name, o.order_id, o.total_amount
+   FROM database1.users u
+   INNER JOIN database2.orders o ON u.id = o.user_id
+   WHERE u.status = 'active';
+   ```
+
+> **Note:** Use pgAdmin's **Query Tool** directly (PG CrossDB is a query gateway and does not emulate PostgreSQL's full `pg_catalog` object browser tree).
+
+---
+
 ## Architecture
 
 ```text

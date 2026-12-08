@@ -102,24 +102,54 @@ docker exec -it pg-crossdb-postgres psql -h crossdb -p 55432 -U crossdb -d cross
 psql -h localhost -p 55432 -U crossdb -d crossdb
 ```
 
-### pgAdmin / DBeaver / DataGrip
-| Field | Value |
-|---|---|
-| Host | `localhost` |
-| Port | `55432` |
-| Database | `crossdb` |
-| Username | `crossdb` |
-| Password | *(empty in default dev mode, or `CROSSDB_GATEWAY_PASSWORD`)* |
+### pgAdmin 4 (Step-by-Step)
+1. Open **pgAdmin 4** → right-click **Servers** → **Register** → **Server...**
+2. **General tab:** set **Name** to `PG CrossDB`.
+3. **Connection tab:**
+   | Field | Value |
+   |---|---|
+   | Host name/address | `localhost` |
+   | Port | `55432` |
+   | Maintenance database | `crossdb` |
+   | Username | `crossdb` |
+   | Password | *(empty in default dev mode, or `CROSSDB_GATEWAY_PASSWORD`)* |
+4. Click **Save**, open **Tools → Query Tool**, and execute cross-database queries (`SHOW DATABASES;`, `SELECT ... FROM database1.users ...`).
+   *(Note: Use the Query Tool directly; the sidebar schema tree is not emulated.)*
+
+### DBeaver / DataGrip
+Create a standard **PostgreSQL** connection using `localhost:55432`, database `crossdb`, user `crossdb`, and run queries in the SQL Editor.
 
 ### Application Drivers
 
+- **Node.js (`pg` / `node-postgres`)**:
+  ```bash
+  npm install pg
+  ```
+  ```js
+  import pg from "pg";
+  const { Pool } = pg;
+
+  const crossdb = new Pool({
+    host: "127.0.0.1", // use "crossdb" inside the same Docker Compose network
+    port: 55432,
+    user: "crossdb",
+    database: "crossdb",
+  });
+
+  const { rows } = await crossdb.query(
+    `SELECT u.id, u.name, o.order_id, o.total_amount
+     FROM database1.users u
+     INNER JOIN database2.orders o ON u.id = o.user_id
+     WHERE u.status = $1
+     ORDER BY o.total_amount DESC`,
+    ["active"]
+  );
+  console.log(rows);
+  await crossdb.end();
+  ```
 - **Go (`pgx/v5`)**:
   ```go
   conn, err := pgx.Connect(ctx, "postgres://crossdb@localhost:55432/crossdb?sslmode=prefer")
-  ```
-- **Node.js (`pg`)**:
-  ```js
-  const client = new Client({ host: "localhost", port: 55432, user: "crossdb", database: "crossdb" });
   ```
 - **Python (`psycopg`)**:
   ```python
