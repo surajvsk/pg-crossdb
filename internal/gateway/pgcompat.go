@@ -239,6 +239,9 @@ func handlePgDatabaseQuery(db, user string) *result.ResultSet {
 			{Name: "serverencoding", TypeOID: result.OIDText},
 			{Name: "cancreate", TypeOID: result.OIDBool},
 			{Name: "has_update_priv", TypeOID: result.OIDBool},
+			{Name: "spcname", TypeOID: result.OIDText},
+			{Name: "is_template", TypeOID: result.OIDBool},
+			{Name: "datistemplate", TypeOID: result.OIDBool},
 			{Name: "datowner", TypeOID: result.OIDText},
 			{Name: "datcollate", TypeOID: result.OIDText},
 			{Name: "datctype", TypeOID: result.OIDText},
@@ -246,7 +249,7 @@ func handlePgDatabaseQuery(db, user string) *result.ResultSet {
 			{Name: "description", TypeOID: result.OIDText},
 		},
 		Rows: [][]any{
-			{int32(16384), int32(16384), db, db, true, true, true, "UTF8", false, false, user, "en_US.UTF-8", "en_US.UTF-8", int32(16383), "PG CrossDB Virtual Gateway"},
+			{int32(16384), int32(16384), db, db, true, true, true, "UTF8", false, false, "pg_default", false, false, user, "en_US.UTF-8", "en_US.UTF-8", int32(16383), "PG CrossDB Virtual Gateway"},
 		},
 		CommandTag: "SELECT 1",
 	}
