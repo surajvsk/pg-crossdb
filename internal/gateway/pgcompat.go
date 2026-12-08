@@ -231,17 +231,22 @@ func handlePgDatabaseQuery(db, user string) *result.ResultSet {
 		Columns: []result.Column{
 			{Name: "did", TypeOID: result.OIDInt4},
 			{Name: "oid", TypeOID: result.OIDInt4},
+			{Name: "name", TypeOID: result.OIDText},
 			{Name: "datname", TypeOID: result.OIDText},
 			{Name: "datallowconn", TypeOID: result.OIDBool},
+			{Name: "allowconn", TypeOID: result.OIDBool},
+			{Name: "canconnect", TypeOID: result.OIDBool},
 			{Name: "serverencoding", TypeOID: result.OIDText},
 			{Name: "cancreate", TypeOID: result.OIDBool},
+			{Name: "has_update_priv", TypeOID: result.OIDBool},
 			{Name: "datowner", TypeOID: result.OIDText},
 			{Name: "datcollate", TypeOID: result.OIDText},
 			{Name: "datctype", TypeOID: result.OIDText},
 			{Name: "datlastsysoid", TypeOID: result.OIDInt4},
+			{Name: "description", TypeOID: result.OIDText},
 		},
 		Rows: [][]any{
-			{int32(16384), int32(16384), db, true, "UTF8", false, user, "en_US.UTF-8", "en_US.UTF-8", int32(16383)},
+			{int32(16384), int32(16384), db, db, true, true, true, "UTF8", false, false, user, "en_US.UTF-8", "en_US.UTF-8", int32(16383), "PG CrossDB Virtual Gateway"},
 		},
 		CommandTag: "SELECT 1",
 	}
