@@ -1,3 +1,5 @@
+![PG CrossDB Banner](docs/banner.svg)
+
 # PG CrossDB
 
 **A PostgreSQL-Compatible Cross-Database Query Engine**

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070C18"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C35"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(960 320) rotate(90) scale(300 380)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowIndigo" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(220 140) rotate(90) scale(260 340)">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentText" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="cardStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.35"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="1" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Background & Grid -->
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#glowCyan)"/>
+  <rect width="1280" height="640" fill="url(#glowIndigo)"/>
+
+  <!-- Top accent bar -->
+  <rect x="0" y="0" width="1280" height="4" fill="url(#accentText)"/>
+
+  <!-- Left Content -->
+  <!-- Pill Tag -->
+  <rect x="72" y="84" width="290" height="34" rx="17" fill="#0F253D" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <circle cx="94" cy="101" r="5" fill="#38BDF8"/>
+  <text x="110" y="106" fill="#BAE6FD" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="0.6">OPEN-SOURCE QUERY GATEWAY</text>
+
+  <!-- Main Title -->
+  <text x="72" y="206" fill="#F8FAFC" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="78" font-weight="800" letter-spacing="-1.5">PG <tspan fill="url(#accentText)">CrossDB</tspan></text>
+
+  <!-- Subtitle -->
+  <text x="72" y="262" fill="#CBD5E1" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="25" font-weight="500">One Connection. Multiple PostgreSQL Databases.</text>
+  <text x="72" y="296" fill="#94A3B8" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="25" font-weight="500">One SQL Query — No dblink, No postgres_fdw.</text>
+
+  <!-- Mini SQL Code Card -->
+  <rect x="72" y="340" width="600" height="142" rx="14" fill="#0B1324" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="96" cy="362" r="5" fill="#EF4444" fill-opacity="0.8"/>
+  <circle cx="114" cy="362" r="5" fill="#F59E0B" fill-opacity="0.8"/>
+  <circle cx="132" cy="362" r="5" fill="#10B981" fill-opacity="0.8"/>
+  <text x="156" y="366" fill="#64748B" font-family="Consolas, Menlo, monospace" font-size="13">psql -h localhost -p 55432 -U crossdb</text>
+  <line x1="72" y1="380" x2="672" y2="380" stroke="#1E293B" stroke-width="1"/>
+  <text x="94" y="408" font-family="Consolas, Menlo, monospace" font-size="16">
+    <tspan fill="#38BDF8">SELECT</tspan><tspan fill="#E2E8F0"> u.name, o.order_id, o.total_amount</tspan>
+  </text>
+  <text x="94" y="434" font-family="Consolas, Menlo, monospace" font-size="16">
+    <tspan fill="#38BDF8">FROM</tspan><tspan fill="#A78BFA"> database1.users</tspan><tspan fill="#E2E8F0"> u</tspan>
+  </text>
+  <text x="94" y="460" font-family="Consolas, Menlo, monospace" font-size="16">
+    <tspan fill="#38BDF8">JOIN</tspan><tspan fill="#34D399"> database2.orders</tspan><tspan fill="#E2E8F0"> o </tspan><tspan fill="#38BDF8">ON</tspan><tspan fill="#E2E8F0"> u.id = o.user_id;</tspan>
+  </text>
+
+  <!-- Tech Badges -->
+  <rect x="72" y="514" width="110" height="36" rx="8" fill="#132238" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <text x="127" y="537" text-anchor="middle" fill="#E0F2FE" font-family="Segoe UI, Inter, sans-serif" font-size="14" font-weight="600">Go 1.26+</text>
+
+  <rect x="196" y="514" width="210" height="36" rx="8" fill="#132238" stroke="#818CF8" stroke-opacity="0.4"/>
+  <text x="301" y="537" text-anchor="middle" fill="#E0E7FF" font-family="Segoe UI, Inter, sans-serif" font-size="14" font-weight="600">PG Wire Protocol v3</text>
+
+  <rect x="420" y="514" width="146" height="36" rx="8" fill="#132238" stroke="#34D399" stroke-opacity="0.4"/>
+  <text x="493" y="537" text-anchor="middle" fill="#D1FAE5" font-family="Segoe UI, Inter, sans-serif" font-size="14" font-weight="600">Zero-CGO / MIT</text>
+
+  <!-- Footer URL -->
+  <text x="72" y="592" fill="#64748B" font-family="Consolas, Menlo, monospace" font-size="15">github.com/surajvsk/pg-crossdb</text>
+
+  <!-- Right Architecture Diagram -->
+  <!-- Client Box -->
+  <rect x="830" y="92" width="320" height="76" rx="14" fill="#0F1C33" stroke="#475569" stroke-width="1.5"/>
+  <text x="990" y="125" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Inter, sans-serif" font-size="18" font-weight="700">SQL Clients &amp; Apps</text>
+  <text x="990" y="150" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, sans-serif" font-size="14">psql · pgAdmin 4 · Node.js pg · Go pgx</text>
+
+  <!-- Arrow Client -> Gateway -->
+  <line x1="990" y1="168" x2="990" y2="232" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <polygon points="983,226 997,226 990,238" fill="#38BDF8"/>
+
+  <!-- Gateway Hero Box -->
+  <rect x="795" y="242" width="390" height="128" rx="18" fill="#0C1E38" stroke="url(#cardStroke)" stroke-width="2.5"/>
+  <text x="990" y="282" text-anchor="middle" fill="#38BDF8" font-family="Segoe UI, Inter, sans-serif" font-size="22" font-weight="800">PG CrossDB Gateway</text>
+  <text x="990" y="309" text-anchor="middle" fill="#E2E8F0" font-family="Consolas, Menlo, monospace" font-size="14">Port :55432 · Query Optimizer</text>
+  <text x="990" y="334" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Inter, sans-serif" font-size="13">Predicate + Projection + Semi-Join Pushdown</text>
+  <text x="990" y="354" text-anchor="middle" fill="#34D399" font-family="Segoe UI, Inter, sans-serif" font-size="13" font-weight="600">HashJoin · GROUP BY · EXPLAIN · TLS</text>
+
+  <!-- Branching Arrows Gateway -> DB1 & DB2 -->
+  <path d="M 910 370 C 910 412, 850 412, 850 448" stroke="#A78BFA" stroke-width="2.5" fill="none"/>
+  <polygon points="843,444 857,444 850,456" fill="#A78BFA"/>
+
+  <path d="M 1070 370 C 1070 412, 1130 412, 1130 448" stroke="#34D399" stroke-width="2.5" fill="none"/>
+  <polygon points="1123,444 1137,444 1130,456" fill="#34D399"/>
+
+  <!-- Database 1 Cylinder Card -->
+  <rect x="752" y="460" width="196" height="114" rx="16" fill="#131936" stroke="#A78BFA" stroke-opacity="0.65" stroke-width="1.8"/>
+  <ellipse cx="850" cy="488" rx="28" ry="10" fill="#1E1B4B" stroke="#A78BFA" stroke-width="2"/>
+  <path d="M 822 488 V 512 C 822 518, 878 518, 878 512 V 488" fill="#1E1B4B" stroke="#A78BFA" stroke-width="2"/>
+  <text x="850" y="542" text-anchor="middle" fill="#F8FAFC" font-family="Consolas, Menlo, monospace" font-size="16" font-weight="700">database1</text>
+  <text x="850" y="562" text-anchor="middle" fill="#C4B5FD" font-family="Segoe UI, Inter, sans-serif" font-size="13">PostgreSQL · users</text>
+
+  <!-- Database 2 Cylinder Card -->
+  <rect x="1032" y="460" width="196" height="114" rx="16" fill="#0F2625" stroke="#34D399" stroke-opacity="0.65" stroke-width="1.8"/>
+  <ellipse cx="1130" cy="488" rx="28" ry="10" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
+  <path d="M 1102 488 V 512 C 1102 518, 1158 518, 1158 512 V 488" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
+  <text x="1130" y="542" text-anchor="middle" fill="#F8FAFC" font-family="Consolas, Menlo, monospace" font-size="16" font-weight="700">database2</text>
+  <text x="1130" y="562" text-anchor="middle" fill="#6EE7B7" font-family="Segoe UI, Inter, sans-serif" font-size="13">PostgreSQL · orders</text>
+</svg>
