@@ -173,6 +173,13 @@ func (h *DefaultHandler) TryHandle(ctx context.Context, session *Session, rawSQL
 		}, true, nil
 	}
 	if strings.Contains(upper, "PG_CATALOG.") || strings.Contains(upper, "INFORMATION_SCHEMA.") {
+		if strings.Contains(upper, "COUNT(") {
+			return &result.ResultSet{
+				Columns:    []result.Column{{Name: "count", TypeOID: result.OIDInt8}},
+				Rows:       [][]any{{int64(0)}},
+				CommandTag: "SELECT 1",
+			}, true, nil
+		}
 		if session != nil && session.logger != nil {
 			session.logger.Info("pg_catalog fallback query", "sql", normalized)
 		}
