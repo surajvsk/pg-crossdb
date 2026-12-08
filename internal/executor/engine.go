@@ -70,8 +70,8 @@ func (e *Engine) HandleQuery(ctx context.Context, session *gateway.Session, rawS
 		return nil, nil
 	}
 
-	if isBuiltinCommand(trimmed) {
-		return e.builtins.HandleQuery(ctx, session, trimmed)
+	if rs, handled, err := e.builtins.TryHandle(ctx, session, trimmed); handled {
+		return rs, err
 	}
 
 	start := time.Now()
@@ -118,20 +118,4 @@ func (e *Engine) HandleQuery(ctx context.Context, session *gateway.Session, rawS
 		"rows", len(rs.Rows),
 	)
 	return rs, nil
-}
-
-func isBuiltinCommand(trimmed string) bool {
-	upper := strings.ToUpper(trimmed)
-	switch {
-	case upper == "SELECT 1",
-		upper == "SELECT VERSION()",
-		upper == "SELECT CURRENT_DATABASE()",
-		upper == "SELECT CURRENT_USER",
-		upper == "SHOW DATABASES",
-		strings.HasPrefix(upper, "SET "),
-		strings.HasPrefix(upper, "SHOW "):
-		return true
-	default:
-		return false
-	}
 }

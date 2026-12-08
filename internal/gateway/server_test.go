@@ -397,3 +397,54 @@ func TestGatewayConcurrentClients(t *testing.T) {
 		t.Errorf("concurrent client error: %v", err)
 	}
 }
+
+func TestGatewayPgAdminStartupQueries(t *testing.T) {
+	addr, cleanup := startTestServer(t, TrustAuthenticator{}, 10)
+	defer cleanup()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	conn, err := connectPgxSimple(ctx, addr, "crossdb", "")
+	if err != nil {
+		t.Fatalf("connect failed: %v", err)
+	}
+	defer conn.Close(ctx)
+
+	// 1. pgAdmin 4 user_info query (fixes: ServerManager object has no attribute user_info)
+	var (
+		id            int32
+		name          string
+		isSuper       bool
+		canCreateRole bool
+		canCreateDB   bool
+		canLogin      bool
+	)
+	err = conn.QueryRow(ctx, `
+		SELECT
+			oid as id, rolname as name, rolsuper as is_superuser,
+			rolcreaterole as can_create_role, rolcreatedb as can_create_db,
+			rolcanlogin as can_login
+		FROM pg_catalog.pg_roles
+		WHERE rolname = current_user
+	`).Scan(&id, &name, &isSuper, &canCreateRole, &canCreateDB, &canLogin)
+	if err != nil {
+		t.Fatalf("pgAdmin pg_roles query failed: %v", err)
+	}
+	if name != "crossdb" || !canLogin {
+		t.Fatalf("unexpected user_info: name=%q canLogin=%v", name, canLogin)
+	}
+
+	// 2. server_version_num & current_setting
+	var verNum string
+	if err := conn.QueryRow(ctx, "SELECT current_setting('server_version_num')").Scan(&verNum); err != nil || verNum != "160000" {
+		t.Fatalf("current_setting('server_version_num') = %q, err=%v", verNum, err)
+	}
+
+	// 3. Transaction control no-ops
+	for _, stmt := range []string{"BEGIN", "COMMIT", "ROLLBACK", "SET DateStyle=ISO"} {
+		if _, err := conn.Exec(ctx, stmt); err != nil {
+			t.Fatalf("%s failed: %v", stmt, err)
+		}
+	}
+}

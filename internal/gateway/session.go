@@ -177,13 +177,14 @@ func (s *Session) handshake() (*pgproto3.StartupMessage, error) {
 
 func (s *Session) sendStartupParams() error {
 	params := []struct{ name, value string }{
-		{"server_version", "16.0 (PG CrossDB)"},
+		{"server_version", "16.0"},
 		{"server_encoding", "UTF8"},
 		{"client_encoding", "UTF8"},
 		{"DateStyle", "ISO, MDY"},
 		{"TimeZone", "UTC"},
 		{"standard_conforming_strings", "on"},
 		{"integer_datetimes", "on"},
+		{"is_superuser", "off"},
 	}
 
 	var buf []byte
