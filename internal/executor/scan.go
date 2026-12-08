@@ -3,6 +3,7 @@ package executor
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/surajvsk/pg-crossdb/internal/connector"
@@ -10,12 +11,17 @@ import (
 	"github.com/surajvsk/pg-crossdb/internal/result"
 )
 
+// MaxSemiJoinKeys caps how many distinct build-side keys are pushed down via IN (...).
+const MaxSemiJoinKeys = 1000
+
 // RemoteScanOperator streams rows from a remote PostgreSQL database using a pgxpool connection.
 type RemoteScanOperator struct {
-	conn   connector.Connector
-	plan   *planner.PhysicalRemoteScan
-	schema []planner.ColumnSchema
-	rows   pgx.Rows
+	conn      connector.Connector
+	plan      *planner.PhysicalRemoteScan
+	schema    []planner.ColumnSchema
+	rows      pgx.Rows
+	extraSQL  string
+	extraArgs []any
 }
 
 func NewRemoteScanOperator(conn connector.Connector, plan *planner.PhysicalRemoteScan) *RemoteScanOperator {
@@ -26,8 +32,46 @@ func NewRemoteScanOperator(conn connector.Connector, plan *planner.PhysicalRemot
 	}
 }
 
+// SetSemiJoinFilter injects a parameterized `col IN ($n, ...)` predicate into this remote scan
+// before Open() is called, allowing PostgreSQL to use indexes and avoid full table scans.
+func (s *RemoteScanOperator) SetSemiJoinFilter(columnName string, values []any) {
+	if len(values) == 0 || len(values) > MaxSemiJoinKeys {
+		return
+	}
+	// Do not inject if RemoteSQL already contains LIMIT.
+	if strings.Contains(strings.ToUpper(s.plan.RemoteSQL), " LIMIT ") {
+		return
+	}
+
+	baseArgIdx := len(s.plan.RemoteArgs)
+	placeholders := make([]string, len(values))
+	for i := range values {
+		placeholders[i] = fmt.Sprintf("$%d", baseArgIdx+i+1)
+	}
+
+	clause := fmt.Sprintf("%s IN (%s)", planner.QuoteIdent(columnName), strings.Join(placeholders, ", "))
+	if strings.Contains(strings.ToUpper(s.plan.RemoteSQL), " WHERE ") {
+		s.extraSQL = " AND " + clause
+	} else {
+		s.extraSQL = " WHERE " + clause
+	}
+	s.extraArgs = values
+}
+
+// EffectiveSQL returns the final SQL and bind arguments that Open() will execute.
+func (s *RemoteScanOperator) EffectiveSQL() (string, []any) {
+	if s.extraSQL == "" {
+		return s.plan.RemoteSQL, s.plan.RemoteArgs
+	}
+	args := make([]any, 0, len(s.plan.RemoteArgs)+len(s.extraArgs))
+	args = append(args, s.plan.RemoteArgs...)
+	args = append(args, s.extraArgs...)
+	return s.plan.RemoteSQL + s.extraSQL, args
+}
+
 func (s *RemoteScanOperator) Open(ctx context.Context) error {
-	rows, err := s.conn.Query(ctx, s.plan.RemoteSQL, s.plan.RemoteArgs...)
+	sqlStr, args := s.EffectiveSQL()
+	rows, err := s.conn.Query(ctx, sqlStr, args...)
 	if err != nil {
 		return result.NewError("08006",
 			fmt.Sprintf("remote scan on %s.%s.%s failed: %v",

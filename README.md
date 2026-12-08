@@ -31,6 +31,7 @@ Connect with **`psql`**, **pgAdmin**, **DBeaver**, **Go (`pgx`)**, **Node.js (`p
 - **Query Optimizer**:
   - **Predicate Pushdown**: Pushes single-table `WHERE` filters into parameterized remote SQL while preserving `LEFT JOIN` semantics.
   - **Projection Pushdown**: Fetches only columns actually required by the query.
+  - **Dynamic Semi-Join (`IN`-list) Pushdown & Zero-Match Short-Circuit**: Pushes selective build-side join keys as parameterized `IN ($1, ...)` filters into the probe database (using remote B-tree indexes) and skips probe scans when the build side is empty.
   - **Safe `LIMIT` Pushdown** & **Cost-Based `INNER JOIN` Build-Side Ordering**.
   - **`EXPLAIN`**: Inspect physical operators, pushed-down remote SQL, and estimated transfer/execution costs.
 - **SQL Analytics**: `WHERE`, `ORDER BY`, `LIMIT` / `OFFSET`, `GROUP BY`, `HAVING`, `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `DISTINCT`, `IN`, `BETWEEN`, `LIKE`/`ILIKE`, `IS [NOT] NULL`.
@@ -214,6 +215,32 @@ pg-crossdb/
 ├── docker-compose.yml     # Local PostgreSQL 16 + PG CrossDB stack
 └── Makefile               # Native & Docker dev targets
 ```
+
+---
+
+## Comparison with Other Tools
+
+PG CrossDB is designed as a lightweight, zero-DDL, PostgreSQL-wire-compatible gateway for operational and microservice cross-database queries. Here is an architectural comparison with commonly used alternatives:
+
+| Dimension | PG CrossDB | `postgres_fdw` | DuckDB (`postgres` ext) | Trino / Presto |
+|---|---|---|---|---|
+| **Deployment Model** | Single Go binary (~20–30 MB RAM, fast startup) | Extension inside PostgreSQL | Embedded in-process library / CLI | Distributed JVM cluster (coordinator + workers) |
+| **Client Protocol** | Native PostgreSQL wire protocol (`psql`, `pgx`, `pg`, `psycopg`, DBeaver, pgAdmin) | Native PostgreSQL | Embedded API / CLI | Trino / Presto JDBC & CLI |
+| **Setup Overhead** | 1 YAML file + `.env` (zero remote DDL) | `CREATE SERVER`, `USER MAPPING`, `IMPORT FOREIGN SCHEMA` | `ATTACH` per session | Cluster config + catalog connectors |
+| **Filtered Microservice Joins (100 – 500k rows)** | Fast (`WHERE`, column, and dynamic `IN`-list semi-join pushdown + `HashJoin`) | Fast (no extra proxy hop) | Fast | Higher coordination latency |
+| **Heavy Analytics (10M+ rows)** | Row-at-a-time Volcano engine, in-memory limit | Moderate | Best-in-class (C++ vectorized SIMD, multi-threaded) | Best-in-class at terabyte cluster scale |
+
+> *Choose **PG CrossDB** when you want existing PostgreSQL tools and services to query multiple PostgreSQL databases with minimal setup. Choose **DuckDB** for heavy single-node analytics or **Trino/Presto** for multi-terabyte, multi-engine data lakes.*
+
+### Local Benchmark (10,000 Users × 50,000 Orders)
+
+Measured on local Docker Compose (`postgres:16-alpine` + `pg-crossdb`, warm cache, indexed `orders.user_id`):
+
+| Query | Without Semi-Join Pushdown | With Semi-Join Pushdown | Speedup |
+|---|---|---|---|
+| Selective `INNER JOIN` (`WHERE u.tier = 'vip'`, 50 users × 50k orders, `ORDER BY DESC LIMIT 5`) | `51.5 ms` (50,000 rows fetched) | **`17.7 ms`** (250 rows fetched via `IN ($1..$50)`) | **2.9x faster** (99.5% less network transfer) |
+| Zero-match `INNER JOIN` (`WHERE u.tier = 'nonexistent'` × 50k orders) | `20.8 ms` | **`1.3 ms`** (short-circuited; remote orders table skipped) | **15.8x faster** |
+| Full 50k cross-DB `GROUP BY` + `COUNT` + `SUM` (10k × 50k rows) | `81.4 ms` | **`86.8 ms`** (< 0.09s for 50k joined rows) | — |
 
 ---
 

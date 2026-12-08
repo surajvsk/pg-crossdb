@@ -23,6 +23,7 @@ type HashJoinOperator struct {
 	rightKeyIdx   int
 	rightWidth    int
 	hashTable     map[string][]Row
+	shortCircuit  bool
 	curLeftRow    Row
 	curMatches    []Row
 	curMatchIdx   int
@@ -66,36 +67,81 @@ func (h *HashJoinOperator) Open(ctx context.Context) error {
 		return err
 	}
 
+	leftRemote, isLeftRemote := h.left.(*RemoteScanOperator)
+	canSemiJoin := h.joinType == parser.JoinInner && isLeftRemote
+
+	// If semi-join pushdown is not applicable (e.g. LEFT JOIN or non-remote probe),
+	// open the probe side concurrently while building the hash table so both DBs execute in parallel.
+	var leftOpenErrCh chan error
+	if !canSemiJoin && h.joinType != parser.JoinInner {
+		leftOpenErrCh = make(chan error, 1)
+		go func() {
+			leftOpenErrCh <- h.left.Open(ctx)
+		}()
+	}
+
 	// Build phase: materialize right input into hash table.
 	if err := h.right.Open(ctx); err != nil {
+		if leftOpenErrCh != nil {
+			<-leftOpenErrCh
+		}
 		return err
 	}
 	defer h.right.Close()
 
 	h.hashTable = make(map[string][]Row)
+	h.shortCircuit = false
+	var distinctBuildKeys []any
+
 	for {
 		row, ok, err := h.right.Next(ctx)
 		if err != nil {
+			if leftOpenErrCh != nil {
+				<-leftOpenErrCh
+			}
 			return err
 		}
 		if !ok {
 			break
 		}
 		if h.rightKeyIdx < len(row) {
-			if key, valid := NormalizeJoinKey(row[h.rightKeyIdx]); valid {
+			rawVal := row[h.rightKeyIdx]
+			if key, valid := NormalizeJoinKey(rawVal); valid {
 				if err := h.mem.Add(estimateRowBytes(row)); err != nil {
+					if leftOpenErrCh != nil {
+						<-leftOpenErrCh
+					}
 					return err
+				}
+				if _, seen := h.hashTable[key]; !seen && canSemiJoin && len(distinctBuildKeys) <= MaxSemiJoinKeys {
+					distinctBuildKeys = append(distinctBuildKeys, rawVal)
 				}
 				h.hashTable[key] = append(h.hashTable[key], row)
 			}
 		}
 	}
 
-	// Open probe side (left input).
+	// Zero-match short-circuit for INNER JOIN: if build side is empty, skip scanning probe side entirely.
+	if h.joinType == parser.JoinInner && len(h.hashTable) == 0 {
+		h.shortCircuit = true
+		return nil
+	}
+
+	// Dynamic Semi-Join Pushdown: push build-side keys as `IN ($1, $2, ...)` into the probe RemoteScan.
+	if canSemiJoin && len(distinctBuildKeys) > 0 && len(distinctBuildKeys) <= MaxSemiJoinKeys {
+		leftRemote.SetSemiJoinFilter(h.leftKey.Column, distinctBuildKeys)
+	}
+
+	if leftOpenErrCh != nil {
+		return <-leftOpenErrCh
+	}
 	return h.left.Open(ctx)
 }
 
 func (h *HashJoinOperator) Next(ctx context.Context) (Row, bool, error) {
+	if h.shortCircuit {
+		return nil, false, nil
+	}
 	for {
 		// Emit pending matches for the current left row
 		for h.curMatchIdx < len(h.curMatches) {

@@ -253,3 +253,26 @@ func TestAggregateGroupByHavingAndDistinct(t *testing.T) {
 		t.Fatalf("expected 3 distinct rows (active, inactive, NULL), got %d: %+v", len(dRows), dRows)
 	}
 }
+
+func TestRemoteScanSemiJoinFilterSQL(t *testing.T) {
+	scan1 := NewRemoteScanOperator(nil, &planner.PhysicalRemoteScan{
+		RemoteSQL: `SELECT "order_id", "user_id" FROM "public"."orders"`,
+	})
+	scan1.SetSemiJoinFilter("user_id", []any{int64(1), int64(2)})
+	sql1, args1 := scan1.EffectiveSQL()
+	want1 := `SELECT "order_id", "user_id" FROM "public"."orders" WHERE "user_id" IN ($1, $2)`
+	if sql1 != want1 || len(args1) != 2 {
+		t.Fatalf("got (%q, %v), want (%q, 2 args)", sql1, args1, want1)
+	}
+
+	scan2 := NewRemoteScanOperator(nil, &planner.PhysicalRemoteScan{
+		RemoteSQL:  `SELECT "order_id", "user_id" FROM "public"."orders" WHERE ("total_amount" > $1)`,
+		RemoteArgs: []any{int64(100)},
+	})
+	scan2.SetSemiJoinFilter("user_id", []any{int64(10)})
+	sql2, args2 := scan2.EffectiveSQL()
+	want2 := `SELECT "order_id", "user_id" FROM "public"."orders" WHERE ("total_amount" > $1) AND "user_id" IN ($2)`
+	if sql2 != want2 || len(args2) != 2 {
+		t.Fatalf("got (%q, %v), want (%q, 2 args)", sql2, args2, want2)
+	}
+}
