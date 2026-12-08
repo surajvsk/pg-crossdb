@@ -279,6 +279,7 @@ func (s *Session) messageLoop(ctx context.Context) error {
 }
 
 func (s *Session) handleSimpleQuery(ctx context.Context, sql string) error {
+	s.logger.Debug("received simple query", "session_id", s.ID, "sql", sql)
 	rs, err := s.runWithTimeout(ctx, sql)
 	if err != nil {
 		if encErr := result.EncodeError(s.conn, err); encErr != nil {

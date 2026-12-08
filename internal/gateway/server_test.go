@@ -441,7 +441,19 @@ func TestGatewayPgAdminStartupQueries(t *testing.T) {
 		t.Fatalf("current_setting('server_version_num') = %q, err=%v", verNum, err)
 	}
 
-	// 3. Transaction control no-ops
+	// 3. pgAdmin 4 replication_type.sql probe (fixes: list index out of range on res['rows'][0]['type'])
+	var replType *string
+	if err := conn.QueryRow(ctx, `
+		SELECT CASE
+			WHEN (SELECT count(extname) FROM pg_catalog.pg_extension WHERE extname='bdr') > 0 THEN 'pgd'
+			WHEN (SELECT COUNT(*) FROM pg_catalog.pg_replication_slots) > 0 THEN 'log'
+			ELSE NULL
+		END as type
+	`).Scan(&replType); err != nil {
+		t.Fatalf("pgAdmin replication_type query failed: %v", err)
+	}
+
+	// 4. Transaction control no-ops
 	for _, stmt := range []string{"BEGIN", "COMMIT", "ROLLBACK", "SET DateStyle=ISO"} {
 		if _, err := conn.Exec(ctx, stmt); err != nil {
 			t.Fatalf("%s failed: %v", stmt, err)

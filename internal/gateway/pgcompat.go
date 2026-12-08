@@ -146,6 +146,13 @@ func (h *DefaultHandler) TryHandle(ctx context.Context, session *Session, rawSQL
 	}
 
 	// 4. pgAdmin 4 / DBeaver pg_catalog introspection queries
+	if strings.Contains(upper, "PG_REPLICATION_SLOTS") || (strings.Contains(upper, "PG_EXTENSION") && strings.Contains(upper, "AS TYPE")) {
+		return &result.ResultSet{
+			Columns:    []result.Column{{Name: "type", TypeOID: result.OIDText}},
+			Rows:       [][]any{{nil}},
+			CommandTag: "SELECT 1",
+		}, true, nil
+	}
 	if strings.Contains(upper, "PG_ROLES") || strings.Contains(upper, "PG_USER") {
 		return handlePgRolesQuery(upper, user), true, nil
 	}
@@ -155,7 +162,20 @@ func (h *DefaultHandler) TryHandle(ctx context.Context, session *Session, rawSQL
 	if strings.Contains(upper, "PG_SETTINGS") {
 		return handlePgSettingsQuery(upper), true, nil
 	}
+	if strings.Contains(upper, "PG_IS_IN_RECOVERY") {
+		return &result.ResultSet{
+			Columns: []result.Column{
+				{Name: "inrecovery", TypeOID: result.OIDBool},
+				{Name: "isreplaypaused", TypeOID: result.OIDBool},
+			},
+			Rows:       [][]any{{false, false}},
+			CommandTag: "SELECT 1",
+		}, true, nil
+	}
 	if strings.Contains(upper, "PG_CATALOG.") || strings.Contains(upper, "INFORMATION_SCHEMA.") {
+		if session != nil && session.logger != nil {
+			session.logger.Info("pg_catalog fallback query", "sql", normalized)
+		}
 		return &result.ResultSet{
 			Columns:    []result.Column{{Name: "oid", TypeOID: result.OIDInt4}},
 			Rows:       nil,
@@ -210,13 +230,18 @@ func handlePgDatabaseQuery(db, user string) *result.ResultSet {
 	return &result.ResultSet{
 		Columns: []result.Column{
 			{Name: "did", TypeOID: result.OIDInt4},
+			{Name: "oid", TypeOID: result.OIDInt4},
 			{Name: "datname", TypeOID: result.OIDText},
 			{Name: "datallowconn", TypeOID: result.OIDBool},
 			{Name: "serverencoding", TypeOID: result.OIDText},
+			{Name: "cancreate", TypeOID: result.OIDBool},
 			{Name: "datowner", TypeOID: result.OIDText},
+			{Name: "datcollate", TypeOID: result.OIDText},
+			{Name: "datctype", TypeOID: result.OIDText},
+			{Name: "datlastsysoid", TypeOID: result.OIDInt4},
 		},
 		Rows: [][]any{
-			{int32(16384), db, true, "UTF8", user},
+			{int32(16384), int32(16384), db, true, "UTF8", false, user, "en_US.UTF-8", "en_US.UTF-8", int32(16383)},
 		},
 		CommandTag: "SELECT 1",
 	}

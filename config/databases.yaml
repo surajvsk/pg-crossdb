@@ -9,7 +9,7 @@ databases:
   database1:
     driver: postgres
     host: localhost
-    port: 5433
+    port: 5432
     database: database1
     username: postgres
     password_env: CROSSDB_DB1_PASSWORD
@@ -19,7 +19,7 @@ databases:
   database2:
     driver: postgres
     host: localhost
-    port: 5433
+    port: 5432
     database: database2
     username: postgres
     password_env: CROSSDB_DB2_PASSWORD
